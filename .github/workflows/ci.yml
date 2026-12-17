@@ -1,0 +1,53 @@
+name: Planner CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: pytest / ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run the full suite
+        run: python -m pytest -v
+
+  docker:
+    name: Docker / two-meal menu check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the runtime image
+        run: docker build -t recipe-planner:ci .
+      - name: Check the weekly plan and grocery total
+        shell: bash
+        run: |
+          # Search for chicken, assign the wrap and Alfredo, view the plan and list, then exit.
+          printf '%s\n' 5 chicken 6 monday 5 6 tuesday 1 7 8 9 |
+            docker run --rm -i recipe-planner:ci | tee output.txt
+          grep -Fx 'Monday: Chicken Caesar Wrap' output.txt
+          grep -Fx 'Tuesday: Chicken Alfredo' output.txt
+          grep -Fx -- '- 2.25 lb chicken breast' output.txt
+          grep -F 'Goodbye!' output.txt
