@@ -1,0 +1,6 @@
+# Send only runtime files to the builder.
+*
+!app.py
+!recipe_utils.py
+!config.json
+!recipes.json
