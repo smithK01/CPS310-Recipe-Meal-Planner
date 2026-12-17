@@ -1,4 +1,4 @@
-"""CPS 310 Recipe & Meal Planner starter application."""
+"""CPS 310 Recipe & Meal Planner command-line application."""
 
 from recipe_utils import (
     DAYS_OF_WEEK,
@@ -26,15 +26,20 @@ def display_recipe(recipe):
         print(f"- {ingredient['quantity']} {ingredient['unit']} {ingredient['name']}")
 
 
-def list_recipes(recipes):
-    """Display a numbered list of recipe names."""
-    if not recipes:
+def list_recipes(recipes, matches=None):
+    """Keep the full menu's recipe numbers when displaying filtered results."""
+    numbered = [
+        (number, recipe)
+        for number, recipe in enumerate(recipes, start=1)
+        if matches is None or recipe in matches
+    ]
+    if not numbered:
         print("\nNo recipes found.")
         return
 
     print("\nRecipes")
     print("-------")
-    for index, recipe in enumerate(recipes, start=1):
+    for index, recipe in numbered:
         print(f"{index}. {recipe['name']} ({recipe['category']})")
 
 
@@ -105,7 +110,7 @@ def display_grocery_list(grocery_list):
 
 
 def main():
-    """Run the starter Recipe & Meal Planner."""
+    """Run the Recipe & Meal Planner."""
     config = load_config("config.json")
     recipes = load_recipes(config["recipe_file"])
     meal_plan = {}
@@ -129,15 +134,15 @@ def main():
             list_recipes(recipes)
         elif choice == "2":
             term = input("Enter recipe name: ").strip()
-            list_recipes(search_by_name(recipes, term))
+            list_recipes(recipes, search_by_name(recipes, term))
         elif choice == "3":
             category = input("Enter category: ").strip()
-            list_recipes(filter_by_category(recipes, category))
+            list_recipes(recipes, filter_by_category(recipes, category))
         elif choice == "4":
             choose_recipe(recipes)
         elif choice == "5":
             ingredient = input("Enter ingredient: ")
-            list_recipes(search_by_ingredient(recipes, ingredient))
+            list_recipes(recipes, search_by_ingredient(recipes, ingredient))
         elif choice == "6":
             prompt_to_assign_recipe(recipes, meal_plan)
         elif choice == "7":

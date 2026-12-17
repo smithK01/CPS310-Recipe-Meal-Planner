@@ -81,3 +81,62 @@ def test_main_generates_grocery_list_from_assigned_recipes(tmp_path):
     assert "No ingredients in the weekly meal plan." in output
     assert "Grocery List\n------------\n- 0.5 cup oats\n" in output
     assert "eggs" not in output
+
+
+def test_search_numbers_match_the_recipe_used_for_planning(tmp_path):
+    recipes = [
+        {"name": "Bean Soup", "category": "Dinner", "ingredients": []},
+        {
+            "name": "Chicken Wrap",
+            "category": "Lunch",
+            "ingredients": [{"name": "chicken breast", "quantity": 0.75, "unit": "lb"}],
+        },
+    ]
+    answers = ["5", "  CHICK  ", "6", "Monday", "2", "7", "8", "9"]
+
+    output = run_app(tmp_path, recipes, answers)
+
+    # Check the search results before the assignment prompt lists every recipe.
+    search_results = output.split("Enter a day of the week", 1)[0]
+    assert "2. Chicken Wrap (Lunch)" in search_results
+    assert "Bean Soup" not in search_results
+    assert "Monday: Chicken Wrap" in output
+    assert "- 0.75 lb chicken breast" in output
+
+
+def test_name_and_category_filters_keep_the_detail_number(tmp_path):
+    recipes = [
+        {"name": "Soup", "category": "Lunch"},
+        {
+            "name": "Toast",
+            "category": "Breakfast",
+            "servings": 1,
+            "prep_time": 2,
+            "cook_time": 3,
+            "ingredients": [{"name": "bread", "quantity": 1, "unit": "slice"}],
+        },
+    ]
+    answers = ["2", "oas", "3", "BREAKFAST", "4", "2", "9"]
+
+    output = run_app(tmp_path, recipes, answers)
+
+    # The two filtered lists and the full list must all show the same number.
+    assert output.count("2. Toast (Breakfast)") == 3
+    assert output.count("1. Soup (Lunch)") == 1
+    assert "- 1 slice bread" in output
+
+
+def test_bad_selections_leave_an_existing_plan_intact(tmp_path):
+    recipes = [{"name": "Soup", "category": "Lunch"}]
+    answers = [
+        "6", "Friday", "1",
+        "6", "Friday", "abc",
+        "6", "Friday", "2",
+        "7", "9",
+    ]
+
+    output = run_app(tmp_path, recipes, answers)
+
+    assert output.count("Invalid selection.") == 2
+    assert output.count("Assigned Soup to Friday.") == 1
+    assert "Friday: Soup\n" in output
